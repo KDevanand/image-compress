@@ -1,0 +1,61 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from PIL import Image
+
+def compute_svd_manually(image_matrix):
+    covariance_matrix = np.dot(image_matrix.T, image_matrix)
+
+    eigenvalues, eigenvectors = np.linalg.eig(covariance_matrix)
+
+    sorted_indices = np.argsort(eigenvalues)[::-1]  #Sorting-descending order
+    sorted_eigenvalues = eigenvalues[sorted_indices]
+    sorted_eigenvectors = eigenvectors[:, sorted_indices]
+
+    V = sorted_eigenvectors
+
+    S = np.sqrt(sorted_eigenvalues)
+
+    U = np.dot(image_matrix, V) / S
+
+    return U, S, V
+
+def compress_image(image_path, k):
+    image = Image.open(image_path).convert('L')
+    image_matrix = np.array(image)
+
+    U, S, V = compute_svd_manually(image_matrix)
+
+    U_k = U[:, :k] #keeping only k singular values
+    S_k = np.diag(S[:k])
+    V_k = V[:, :k]
+
+    # Reconstructing the compressed image
+    compressed_image = np.dot(U_k, np.dot(S_k, V_k.T))
+
+    # Normalizing the compressed image back to range [0, 255]
+    compressed_image -= compressed_image.min()  
+    compressed_image /= compressed_image.max()  
+    compressed_image *= 255  
+    compressed_image = compressed_image.astype(np.uint8)  # Converting to uint8 for image format
+
+    return image_matrix, compressed_image
+
+# Set the image path and compression level
+image_path = 'C:/Users/DEVANAND K/Downloads/devalap.png'  # Replace with your image path
+k = 1080  
+
+original_image, compressed_image = compress_image(image_path, k)
+
+# Display the original and compressed images
+plt.figure(figsize=(12, 6))
+plt.subplot(1, 2, 1)
+plt.title('Original Image')
+plt.imshow(original_image, cmap='gray')
+plt.axis('off')
+
+plt.subplot(1, 2, 2)
+plt.title(f'Compressed Image (k={k})')
+plt.imshow(compressed_image, cmap='gray')
+plt.axis('off')
+
+plt.show()
